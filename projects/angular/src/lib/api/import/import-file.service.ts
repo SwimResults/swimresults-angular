@@ -13,8 +13,10 @@ export interface ImportFileRequest {
     exclude_events: number[],
     include_events: number[],
     meeting: string,
-    session_id: string,
-    features: string[]
+    /** set by the service from the active progress stream */
+    session_id?: string,
+    /** Lenex only: what to import (event, age_group, heat, start, result, disqualification); all if absent */
+    features?: string[]
 }
 
 export interface ProgressEvent {
@@ -75,12 +77,12 @@ export class ImportFileService extends BaseService {
             formData.append('file_extension', data.file_extension);
             formData.append('file_type', data.file_type);
             formData.append('meeting', data.meeting);
-            formData.append('session_id', data.session_id);
+            formData.append('session_id', data.session_id ?? '');
             
             // Add arrays
             data.exclude_events.forEach(event => formData.append('exclude_events', event.toString()));
             data.include_events.forEach(event => formData.append('include_events', event.toString()));
-            data.features.forEach(feature => formData.append('features', feature));
+            (data.features ?? []).forEach(feature => formData.append('features', feature));
             
             // Add optional text field if present
             if (data.text) {
