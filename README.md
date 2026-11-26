@@ -29,13 +29,28 @@ import {provideSwimResultsApi} from '@swimresults/angular';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(withInterceptors([...])),
-    provideSwimResultsApi({
-      apiUrls: environment.api_urls,              // {meeting_service: 'https://api.swimresults.de/meeting/v1/', ...}
-      authHeader: () => oAuth.hasValidIdToken() ? oAuth.authorizationHeader() : null, // optional, see below
-    }),
+    provideSwimResultsApi({apiUrls: environment.api_urls}), // {meeting_service: 'https://api.swimresults.de/meeting/v1/', ...}
   ],
 };
 ```
+
+If the app needs `authHeader` (see below), use a factory so the auth service can be injected (ManagerApplication):
+
+```ts
+import {SWIMRESULTS_API_CONFIG, SwimResultsApiConfig} from '@swimresults/angular';
+
+export function swimResultsApiConfigFactory(): SwimResultsApiConfig {
+  const oAuthService = inject(OAuthService);
+  return {
+    apiUrls: environment.api_urls,
+    authHeader: () => oAuthService.hasValidIdToken() ? oAuthService.authorizationHeader() : null,
+  };
+}
+// providers: [{provide: SWIMRESULTS_API_CONFIG, useFactory: swimResultsApiConfigFactory}]
+```
+
+**Tests:** component specs need the configuration too. Provide it for every spec in the Karma `main` file, as
+the WebApplication does in `src/test.ts`.
 
 ```ts
 import {EventService, MeetingEvent} from '@swimresults/angular';
