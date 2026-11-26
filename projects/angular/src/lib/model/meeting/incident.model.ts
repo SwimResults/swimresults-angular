@@ -1,8 +1,11 @@
 import type * as ApiMeeting from '@swimresults/api/meeting';
 import {createDateForBerlin} from "../../function/date.functions";
 
-export type Incident = Omit<ApiMeeting.Incident, 'type'> & {
+// added_at/updated_at are set by meeting-service; IncidentImpl is sent as the request body without them
+export type Incident = Omit<ApiMeeting.Incident, 'type' | 'added_at' | 'updated_at'> & {
   type: "EVENT" | "DURATION" | "TIMELESS";
+  added_at?: string;
+  updated_at?: string;
 };
 
 export class IncidentImpl {
