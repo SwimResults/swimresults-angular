@@ -1,0 +1,83 @@
+# Release: push a tag vX.Y.Z on master -> publishes @swimresults/angular@X.Y.Z (npm trusted publishing + provenance)
+# and creates the GitHub release. The npm job only runs once the repo variable NPM_PUBLISH is 'true'.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  # publish an existing tag again (e.g. after enabling npm); skips the GitHub release
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "existing tag, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Tag exists
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          git ls-remote --exit-code --tags "https://github.com/${{ github.repository }}" "refs/tags/$tag" >/dev/null \
+            || { echo "::error::tag $tag does not exist. Create it first: git tag -a $tag -m $tag && git push origin $tag"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - id: v
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          v="${tag#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::tag must be vX.Y.Z"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm run build && npm run test:ci
+
+  npm:
+    needs: verify
+    if: ${{ vars.NPM_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) + provenance
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.6.2 # trusted publishing needs npm >= 11.5.1
+      - run: |
+          v="${{ needs.verify.outputs.version }}"
+          if npm view "@swimresults/angular@$v" version >/dev/null 2>&1; then
+            echo "::notice::@swimresults/angular@$v is already on npm, skipping"; exit 0
+          fi
+          npm ci --no-audit --no-fund
+          (cd projects/angular && npm version "$v" --no-git-tag-version)
+          npm run build
+          cd dist/angular && npm publish --access public --provenance
+        env:
+          # only for the very first publish (before the trusted publisher exists); delete the secret afterwards
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    needs: verify
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag -R "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

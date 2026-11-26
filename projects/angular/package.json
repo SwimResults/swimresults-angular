@@ -1,0 +1,26 @@
+{
+  "name": "@swimresults/angular",
+  "version": "0.0.0",
+  "description": "Shared Angular API layer for the SwimResults apps: models based on @swimresults/api and HttpClient services for all SwimResults services",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SwimResults/swimresults-angular.git",
+    "directory": "projects/angular"
+  },
+  "homepage": "https://github.com/SwimResults/swimresults-angular#readme",
+  "peerDependencies": {
+    "@angular/common": "^20.0.0",
+    "@angular/core": "^20.0.0",
+    "rxjs": "^7.8.0"
+  },
+  "dependencies": {
+    "@swimresults/api": "^0.3.0",
+    "tslib": "^2.3.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "sideEffects": false
+}
