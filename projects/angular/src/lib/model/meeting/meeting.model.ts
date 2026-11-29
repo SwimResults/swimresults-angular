@@ -18,6 +18,9 @@ export enum MeetingStates {
     ARCHIVED = "ARCHIVED"
 }
 
+/** Pool length: LCM long course (50 m), SCM short course (25 m). Absent when not set. */
+export type MeetingCourse = ApiMeeting.Course;
+
 export type Meeting = Omit<ApiMeeting.Meeting, 'state'> & {
   state: MeetingStates;
 };
@@ -37,6 +40,7 @@ export class MeetingImpl implements Meeting {
     tags: string[] = [];
     meet_id: string = "";
     state: MeetingStates = MeetingStates.HIDDEN;
+    course?: MeetingCourse;
     data: MeetingData = {} as MeetingData;
     layout: MeetingLayout = {} as MeetingLayout;
     unpublished: boolean = false;
@@ -60,6 +64,7 @@ export class MeetingImpl implements Meeting {
             this.data = meeting.data;
             this.layout = meeting.layout;
             this.state = meeting.state;
+            this.course = meeting.course || undefined;
             this.unpublished = meeting.unpublished ?? false;
         }
     }
