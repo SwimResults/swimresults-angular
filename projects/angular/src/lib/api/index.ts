@@ -4,6 +4,8 @@ export * from './athlete/athlete.service';
 export * from './athlete/team.service';
 export * from './meeting/event.service';
 export * from './meeting/file.service';
+export * from './meeting/location.service';
+export * from './meeting/meeting-series.service';
 export * from './meeting/meeting.service';
 export * from './start/start.service';
 export * from './start/heat.service';

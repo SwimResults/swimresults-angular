@@ -67,6 +67,8 @@ export * from './lib/api/import/import-file.service';
 export * from './lib/api/meeting/event.service';
 export * from './lib/api/meeting/file.service';
 export * from './lib/api/meeting/incident.service';
+export * from './lib/api/meeting/location.service';
+export * from './lib/api/meeting/meeting-series.service';
 export * from './lib/api/meeting/meeting.service';
 export * from './lib/api/start/heat.service';
 export * from './lib/api/start/live.service';
