@@ -21,6 +21,18 @@ export enum MeetingStates {
 /** Pool length: LCM long course (50 m), SCM short course (25 m). Absent when not set. */
 export type MeetingCourse = ApiMeeting.Course;
 
+/** Review state of a new meeting. Absent on meetings from before the review existed: they count as approved. */
+export type MeetingApproval = ApiMeeting.MeetingApproval;
+
+/** Body of POST meeting/iteration/{id}: the new iteration's meet_id and dates; the rest is copied from the source. */
+export type MeetingIterationRequest = ApiMeeting.MeetingIterationRequest;
+
+/** Body of PUT meeting/approval/{id} (admins). */
+export type MeetingApprovalRequest = ApiMeeting.MeetingApprovalRequest;
+
+/** meet_id rule of the meeting-service: 3-12 characters A-Z and 0-9. */
+export const MEET_ID_PATTERN = /^[A-Z0-9]{3,12}$/;
+
 export type Meeting = Omit<ApiMeeting.Meeting, 'state'> & {
   state: MeetingStates;
 };
@@ -44,6 +56,11 @@ export class MeetingImpl implements Meeting {
     data: MeetingData = {} as MeetingData;
     layout: MeetingLayout = {} as MeetingLayout;
     unpublished: boolean = false;
+    approval?: MeetingApproval;
+    approval_note: string = "";
+    approved_by: string = "";
+    approved_at?: string;
+    created_by: string = "";
 
 
     constructor(meeting: Meeting) {
@@ -66,6 +83,11 @@ export class MeetingImpl implements Meeting {
             this.state = meeting.state;
             this.course = meeting.course || undefined;
             this.unpublished = meeting.unpublished ?? false;
+            this.approval = meeting.approval || undefined;
+            this.approval_note = meeting.approval_note ?? '';
+            this.approved_by = meeting.approved_by ?? '';
+            this.approved_at = meeting.approved_at || undefined;
+            this.created_by = meeting.created_by ?? '';
         }
     }
 
@@ -126,6 +148,19 @@ export class MeetingImpl implements Meeting {
             return d1 + "." + mo1 + " - " + d2 + "." + mo2;
         }
 
+    }
+
+    /** Approved, or from before the review existed (no approval). Only these are public. */
+    isApproved(): boolean {
+        return this.approval === undefined || this.approval === "APPROVED";
+    }
+
+    isPending(): boolean {
+        return this.approval === "PENDING";
+    }
+
+    isRejected(): boolean {
+        return this.approval === "REJECTED";
     }
 
     hasState(state: MeetingStates): boolean {
