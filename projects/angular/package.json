@@ -15,7 +15,7 @@
     "rxjs": "^7.8.0"
   },
   "dependencies": {
-    "@swimresults/api": "^0.7.2",
+    "@swimresults/api": "^0.7.4",
     "tslib": "^2.3.0"
   },
   "publishConfig": {

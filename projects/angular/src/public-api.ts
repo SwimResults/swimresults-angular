@@ -42,6 +42,7 @@ export * from './lib/model/start/event-heat-info.model';
 export * from './lib/model/start/event-list-heat.model';
 export * from './lib/model/start/event-list-heats.model';
 export * from './lib/model/start/heat.model';
+export * from './lib/model/start/heat-lineup.model';
 export * from './lib/model/start/live-status.model';
 export * from './lib/model/start/livetiming-start-lane.model';
 export * from './lib/model/start/result.model';
