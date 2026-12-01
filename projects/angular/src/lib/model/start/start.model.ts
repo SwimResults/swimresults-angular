@@ -35,6 +35,9 @@ export class StartImpl implements Start {
     is_pre_list: boolean;
     meeting: string;
     rank: number;
+    points: number;
+    /** The start's own style key (BACKSTROKE, …); '' = the event's style. */
+    style: string;
     emptyLane: boolean;
 
 
@@ -57,6 +60,8 @@ export class StartImpl implements Start {
         this.lane = start.lane ?? 0;
         this.meeting = start.meeting ?? '';
         this.rank = start.rank ?? 0;
+        this.points = start.points ?? 0;
+        this.style = start.style ?? '';
         this.emptyLane = start.emptyLane;
         this.is_relay = start.is_relay ?? false;
         this.is_pre_list = start.is_pre_list ?? false;
@@ -67,6 +72,11 @@ export class StartImpl implements Start {
                 this.results.push(new ResultImpl(result))
             }
         }
+    }
+
+    /** The style key this start swims: its own style, else the given event style. */
+    styleOr(eventStyle: string): string {
+        return this.style || eventStyle;
     }
 
     isPreList(): boolean {

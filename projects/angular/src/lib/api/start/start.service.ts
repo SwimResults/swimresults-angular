@@ -7,6 +7,7 @@ import {ApiService} from "../api.service";
 import {StartId} from "../../model/start/start-id.model";
 import {StartResults} from "../../model/start/start-results.model";
 import {StartStatsResponse} from "../../model/start/start-stats.model";
+import {HeatLineupEntry} from "../../model/start/heat-lineup.model";
 
 @Injectable({
   providedIn: 'root'
@@ -69,5 +70,14 @@ export class StartService extends BaseService {
 
     getStartStatsByMeeting(meeting: string): Observable<StartStatsResponse> {
         return this.apiService.get(this.API_URL, "start/meet/" + meeting + "/stats");
+    }
+
+    /**
+     * Sets the complete line-up of a heat (meeting permission): matched starts get the new lane and style, missing
+     * ones are created, the others deleted. Errors: 400 invalid line-up, 409 a start to delete has results.
+     * Emits the heat's starts afterwards.
+     */
+    setHeatLineup(meeting: string, event: number, heat: number, starts: HeatLineupEntry[]): Observable<Start[]> {
+        return this.apiService.put(this.API_URL, "start/meet/" + meeting + "/event/" + event + "/heat/" + heat + "/lineup", {starts});
     }
 }
