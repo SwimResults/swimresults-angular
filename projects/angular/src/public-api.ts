@@ -50,6 +50,7 @@ export * from './lib/model/start/result.model';
 export * from './lib/model/start/start-id.model';
 export * from './lib/model/start/start-list-tile-config.model';
 export * from './lib/model/start/start-results.model';
+export * from './lib/model/start/rank.model';
 export * from './lib/model/start/start-stats.model';
 export * from './lib/model/start/start.model';
 export * from './lib/model/user/dashboard.model';

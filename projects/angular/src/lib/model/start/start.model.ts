@@ -2,6 +2,7 @@ import type * as ApiStart from '@swimresults/api/start';
 import {HeatImpl} from "./heat.model";
 import {DisqualificationImpl} from "./disqualification.model";
 import {Result, ResultImpl} from "./result.model";
+import {Rank} from "./rank.model";
 
 export enum ResultTypes {
     REGISTRATION = "registration",
@@ -34,7 +35,10 @@ export class StartImpl implements Start {
     is_relay: boolean;
     is_pre_list: boolean;
     meeting: string;
+    /** Best place over all rankings (0 = none). */
     rank: number;
+    /** The place in every ranking of the event the start is in. */
+    ranks: Rank[];
     points: number;
     /** The start's own style key (BACKSTROKE, …); '' = the event's style. */
     style: string;
@@ -60,6 +64,7 @@ export class StartImpl implements Start {
         this.lane = start.lane ?? 0;
         this.meeting = start.meeting ?? '';
         this.rank = start.rank ?? 0;
+        this.ranks = start.ranks ?? [];
         this.points = start.points ?? 0;
         this.style = start.style ?? '';
         this.emptyLane = start.emptyLane;
@@ -72,6 +77,11 @@ export class StartImpl implements Start {
                 this.results.push(new ResultImpl(result))
             }
         }
+    }
+
+    /** The place in the given ranking: 0 = in it without a place, undefined = not in it. */
+    rankIn(rankingId: string): number | undefined {
+        return this.ranks.find(r => r.ranking_id === rankingId)?.rank;
     }
 
     /** The style key this start swims: its own style, else the given event style. */
