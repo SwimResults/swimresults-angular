@@ -16,6 +16,24 @@ describe('StartImpl', () => {
         expect(s.meeting).toBe('');
         expect(s.is_relay).toBeFalse();
         expect(s.results).toEqual([]);
+        expect(s.ranks).toEqual([]);
+        expect(s.rank).toBe(0);
+    });
+
+    it('finds the place in a ranking', () => {
+        const s = new StartImpl({
+            ...minimal,
+            rank: 1,
+            ranks: [
+                {_id: '', rank: 4, ranking_id: 'open', added_at: '', updated_at: ''},
+                {_id: '', rank: 1, ranking_id: 'junior', added_at: '', updated_at: ''},
+                {_id: '', rank: 0, ranking_id: 'masters', added_at: '', updated_at: ''},
+            ],
+        });
+        expect(s.rankIn('open')).toBe(4);
+        expect(s.rankIn('junior')).toBe(1);
+        expect(s.rankIn('masters')).toBe(0);
+        expect(s.rankIn('other')).toBeUndefined();
     });
 
     it('sorts lap times by meters and keeps the final result (no lap_meters) last', () => {
