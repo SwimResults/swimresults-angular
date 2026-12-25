@@ -12,7 +12,7 @@ export class MeetingSeriesService extends BaseService {
     private apiService = inject(ApiService);
 
     constructor() {
-        super("MeetingSeriesService", injectApiUrl('meeting_service'));
+        super(injectApiUrl('meeting_service'));
     }
 
     public getSeries(): Observable<MeetingSeries[]> {

@@ -17,7 +17,7 @@ export class StartService extends BaseService {
 
 
   constructor() {
-    super("StartService", injectApiUrl('start_service'));
+    super(injectApiUrl('start_service'));
   }
 
   getStartsByMeeting(id: string): Observable<Start[]> {

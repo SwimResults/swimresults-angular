@@ -19,7 +19,7 @@ export class MeetingSettingsService extends BaseService {
   private http = inject(HttpClient);
 
   constructor() {
-    super('MeetingSettingsService', injectApiUrl('meeting_service'));
+    super(injectApiUrl('meeting_service'));
   }
 
   private url(meetId: string, kind?: string): string {

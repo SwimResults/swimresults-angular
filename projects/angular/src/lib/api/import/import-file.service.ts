@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import {BaseService} from "../base.service";
 import {Observable, Subject} from "rxjs";
 import {ApiService} from "../api.service";
+import {ApiError} from "../api-error";
 import {SWIMRESULTS_API_CONFIG} from "../../config";
 
 export interface ImportFileRequest {
@@ -34,13 +35,20 @@ export interface LogEvent {
     timestamp: string;
 }
 
+function parseBody(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
+}
+
 @Injectable({
     providedIn: 'root'
 })
 export class ImportFileService extends BaseService {
     private apiService = inject(ApiService);
     private config = inject(SWIMRESULTS_API_CONFIG);
-    private eventSource: EventSource | null = null;
     private streamActive = false;
     private abortController: AbortController | null = null;
     private currentStreamId: string = '';
@@ -56,7 +64,7 @@ export class ImportFileService extends BaseService {
     public connection$ = this.connectionSubject.asObservable();
 
     constructor() {
-        super("ImportFileService", injectApiUrl('import_service'))
+        super(injectApiUrl('import_service'))
     }
 
     /**
@@ -110,7 +118,7 @@ export class ImportFileService extends BaseService {
     }
 
     /**
-     * Open SSE connection to the stream endpoint
+     * Open SSE connection to the stream endpoint. Fails with an `ApiError` if the service refuses it.
      */
     public async openStream(sessionId: string): Promise<void> {
         if (this.streamActive) {
@@ -118,39 +126,44 @@ export class ImportFileService extends BaseService {
             return;
         }
 
-        this.currentStreamId = sessionId;
         const streamUrl = `${this.API_URL}stream/${sessionId}`;
         const authHeader = this.getAuthHeader();
 
-        this.abortController = new AbortController();
+        const abortController = new AbortController();
+        this.abortController = abortController;
+        this.currentStreamId = sessionId;
         this.streamActive = true;
 
-        const response = await fetch(streamUrl, {
-            method: 'GET',
-            headers: {
-                'Accept': 'text/event-stream',
-                ...(authHeader ? { 'Authorization': authHeader } : {})
-            },
-            signal: this.abortController.signal
-        });
+        try {
+            const response = await fetch(streamUrl, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'text/event-stream',
+                    ...(authHeader ? { 'Authorization': authHeader } : {})
+                },
+                signal: abortController.signal
+            });
 
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            if (!response.ok) {
+                throw new ApiError(response.status, await response.text().then(parseBody, () => undefined));
+            }
+
+            this.connectionSubject.next(true);
+
+            // Start reading the stream in the background (don't await)
+            this.readStream(response, abortController);
+        } catch (error) {
+            // otherwise the service would stay "active" and refuse the next stream
+            this.closeStreamOf(abortController);
+            throw error;
         }
-
-        console.log('SSE connection opened');
-        this.connectionSubject.next(true);
-
-        // Start reading the stream in the background (don't await)
-        this.readStream(response);
     }
 
     /**
      * Read SSE stream in the background
      */
-    private async readStream(response: Response): Promise<void> {
+    private async readStream(response: Response, abortController: AbortController): Promise<void> {
         try {
-
             const reader = response.body?.getReader();
             const decoder = new TextDecoder();
 
@@ -160,84 +173,57 @@ export class ImportFileService extends BaseService {
 
             // Buffer for incomplete lines
             let buffer = '';
-            let readCount = 0;
 
-            console.log('Starting to read SSE stream...');
-
-            // Read the stream
-            while (this.streamActive) {
+            while (this.abortController === abortController) {
                 const { done, value } = await reader.read();
-                readCount++;
+                if (done) break;
 
-                console.log(`Read iteration ${readCount}, done: ${done}, bytes: ${value?.length || 0}`);
-
-                if (done) {
-                    console.log('Stream done, exiting read loop');
-                    break;
-                }
-
-                // Decode and append to buffer
-                const chunk = decoder.decode(value, { stream: true });
-                console.log('Received chunk:', chunk);
-                buffer += chunk;
-
-                // Split by double newline (SSE message separator) or single newline
+                buffer += decoder.decode(value, { stream: true });
                 const lines = buffer.split('\n');
 
                 // Keep the last incomplete line in buffer
                 buffer = lines.pop() || '';
 
                 for (const line of lines) {
-                    const trimmedLine = line.trim();
-
-                    // Skip empty lines
-                    if (!trimmedLine) {
-                        continue;
-                    }
-
-                    console.log('SSE line received:', trimmedLine);
-
-                    if (trimmedLine.startsWith('data:')) {
-                        const dataStr = trimmedLine.substring(5).trim();
-                        try {
-                            const data = JSON.parse(dataStr);
-
-                            console.log('Parsed SSE data:', data);
-
-                            // Handle both nested and flat data structures
-                            if (data.type === 'progress') {
-                                const progressData = data.data || data;
-                                this.progressSubject.next(progressData as ProgressEvent);
-                            } else if (data.type === 'log') {
-                                const logData = data.data || data;
-                                this.logSubject.next(logData as LogEvent);
-                            }
-                        } catch (error) {
-                            console.error('Error parsing SSE message:', error, dataStr);
-                        }
-                    }
+                    this.handleLine(line.trim());
                 }
             }
         } catch (error: any) {
             if (error.name !== 'AbortError') {
                 console.error('SSE connection error:', error);
             }
-            this.closeStream();
         }
 
-        // Ensure stream state is cleaned up on natural completion
-        if (this.streamActive) {
-            this.closeStream();
+        this.closeStreamOf(abortController);
+    }
+
+    private handleLine(line: string): void {
+        if (!line.startsWith('data:')) return;
+
+        const dataStr = line.substring(5).trim();
+        try {
+            const data = JSON.parse(dataStr);
+
+            // Handle both nested and flat data structures
+            if (data.type === 'progress') {
+                this.progressSubject.next((data.data || data) as ProgressEvent);
+            } else if (data.type === 'log') {
+                this.logSubject.next((data.data || data) as LogEvent);
+            }
+        } catch (error) {
+            console.error('Error parsing SSE message:', error, dataStr);
         }
     }
+
+    /** Closes the stream unless a newer one is open already. */
+    private closeStreamOf(abortController: AbortController): void {
+        if (this.abortController === abortController) this.closeStream();
+    }
+
     public closeStream(): void {
         if (this.abortController) {
             this.abortController.abort();
             this.abortController = null;
-        }
-        if (this.eventSource) {
-            this.eventSource.close();
-            this.eventSource = null;
         }
         this.streamActive = false;
         this.currentStreamId = '';

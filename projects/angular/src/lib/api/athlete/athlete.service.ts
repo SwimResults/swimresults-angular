@@ -19,7 +19,7 @@ export class AthleteService extends BaseService{
 
 
   constructor() {
-    super('AthleteService', injectApiUrl('athlete_service'));
+    super(injectApiUrl('athlete_service'));
   }
 
   public getAthletes(paging: PagingRequest): Observable<Athlete[]> {
@@ -41,7 +41,6 @@ export class AthleteService extends BaseService{
   public getCachedAthleteById(id: string): Observable<Athlete> {
     let athlete: Observable<Athlete> | undefined = this.athleteCache.get(id);
     if (athlete) {
-      this.log("load athlete " + id + " from cache", "info");
       return athlete;
     } else {
       athlete = this.getAthleteById(id).pipe(shareReplay(1));

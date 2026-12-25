@@ -152,7 +152,6 @@ export class StartImpl implements Start {
             }
             return a.lap_meters - b.lap_meters
         });
-        console.log(results)
         for (const result of results) {
             if (result.result_type == ResultTypes.LAP) {
                 res.set(result.lap_meters, result)

@@ -12,7 +12,7 @@ export class EasyWkService extends BaseService {
 
 
   constructor() {
-    super("EasyWkService", injectApiUrl('import_service'));
+    super(injectApiUrl('import_service'));
   }
 
   private postEasyWk(body: any): Observable<string> {

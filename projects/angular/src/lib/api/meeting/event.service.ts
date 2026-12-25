@@ -20,7 +20,7 @@ export class EventService extends BaseService {
     private eventLivetimingCache: Map<string, Observable<MeetingEventLivetiming>> = new Map<string, Observable<MeetingEventLivetiming>>();
 
     constructor() {
-        super("EventService", injectApiUrl('meeting_service'));
+        super(injectApiUrl('meeting_service'));
     }
 
     getEventById(id: string): Observable<MeetingEvent> {
@@ -45,7 +45,6 @@ export class EventService extends BaseService {
     public getCachedEventsAsPartsByMeeting(meet_id: string): Observable<MeetingPart[]> {
         let parts: Observable<MeetingPart[]> | undefined = this.eventPartCache.get(meet_id);
         if (parts) {
-            this.log("load event parts for " + meet_id + " from cache", "info");
             return parts;
         } else {
             parts = this.getEventsAsPartsByMeeting(meet_id).pipe(shareReplay(1));
@@ -57,7 +56,6 @@ export class EventService extends BaseService {
     public getCachedEventByMeetingAndNumber(meet_id: string, number: number): Observable<MeetingEvent> {
         let event: Observable<MeetingEvent> | undefined = this.eventCache.get(meet_id + "." + number);
         if (event) {
-            this.log("load meeting " + meet_id + "." + number + " from cache", "info");
             return event;
         } else {
             event = this.getEventByMeetingAndNumber(meet_id, number).pipe(shareReplay(1));
@@ -69,7 +67,6 @@ export class EventService extends BaseService {
     public getCachedEventByMeetingAndNumberForLivetiming(meet_id: string, number: number): Observable<MeetingEventLivetiming> {
         let event: Observable<MeetingEventLivetiming> | undefined = this.eventLivetimingCache.get(meet_id + "." + number);
         if (event) {
-            this.log("load meeting " + meet_id + "." + number + " from cache for livetiming", "info");
             return event;
         } else {
         event = this.getEventByMeetingAndNumberForLivetiming(meet_id, number).pipe(shareReplay(1));

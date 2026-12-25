@@ -16,7 +16,7 @@ export class MeetingService extends BaseService {
   private meetingCache: Map<string, Observable<Meeting>> = new Map<string, Observable<Meeting>>();
 
   constructor() {
-    super("MeetingService", injectApiUrl('meeting_service'));
+    super(injectApiUrl('meeting_service'));
   }
 
   public getMeetings(): Observable<Meeting[]> {
@@ -30,7 +30,6 @@ export class MeetingService extends BaseService {
   public getCachedMeetingByMeetId(id: string): Observable<Meeting> {
     let meeting: Observable<Meeting> | undefined = this.meetingCache.get(id);
     if (meeting) {
-      this.log("load meeting " + id + " from cache", "info");
       return meeting;
     } else {
       meeting = this.getMeetingByMeetId(id).pipe(shareReplay(1));

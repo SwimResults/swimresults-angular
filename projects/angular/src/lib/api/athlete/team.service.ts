@@ -15,7 +15,7 @@ export class TeamService extends BaseService{
 
 
   constructor() {
-    super('TeamService', injectApiUrl('athlete_service'));
+    super(injectApiUrl('athlete_service'));
   }
 
   public getTeams(paging: PagingRequest): Observable<Team[]> {

@@ -13,7 +13,7 @@ export class ReportService extends BaseService {
 
 
     constructor() {
-        super("ReportService", injectApiUrl('user_service'));
+        super(injectApiUrl('user_service'));
     }
 
     public getReports(): Observable<UserReport[]> {
