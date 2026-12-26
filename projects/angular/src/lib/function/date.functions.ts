@@ -29,6 +29,9 @@ export function createDateFromUTC(s: string): Date {
 }
 
 export function createDateForBerlin(s: string): Date {
+    // Times without a date (old meetings, "0000-01-01T08:45:00Z") are German time already. Converting them would add
+    // 53 minutes, the local time of the year 0. Go's zero time ("not set") becomes 0:00.
+    if (/^000[01]-/.test(s ?? '')) return createDate(s);
     const d = new Date(s);
     return convertTZ(d, "Europe/Berlin");
 }
