@@ -12,7 +12,7 @@ export class IncidentService extends BaseService {
     private apiService = inject(ApiService);
 
     constructor() {
-        super("IncidentService", injectApiUrl('meeting_service'));
+        super(injectApiUrl('meeting_service'));
     }
 
     public updateIncident(incident: Incident): Observable<Incident> {

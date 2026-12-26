@@ -13,7 +13,7 @@ export class LiveService extends BaseService {
     private apiService = inject(ApiService);
 
     constructor() {
-        super("LiveService", injectApiUrl('start_service'));
+        super(injectApiUrl('start_service'));
     }
 
     getLiveStatus(meeting: string): Observable<LiveStatus> {

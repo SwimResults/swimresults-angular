@@ -13,7 +13,7 @@ export class UserService extends BaseService {
 
 
     constructor() {
-        super("UserService", injectApiUrl('user_service'));
+        super(injectApiUrl('user_service'));
     }
 
     public getUser(): Observable<User> {

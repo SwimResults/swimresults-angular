@@ -16,7 +16,7 @@ export class HeatService extends BaseService{
 
 
     constructor() {
-        super("HeatService", injectApiUrl('start_service'));
+        super(injectApiUrl('start_service'));
     }
 
     getHeatsByMeeting(meeting: string): Observable<Heat[]> {
@@ -54,8 +54,6 @@ export class HeatService extends BaseService{
             time: time,
             type: time_type
         }
-        console.log("update times for " + id);
-        console.log(data);
         return this.apiService.post(this.API_URL, "heat/" + id + "/time", data);
     }
 }

@@ -62,6 +62,9 @@ events$ = inject(EventService).getEventsByMeeting('IESC19');
   app doesn't use can be left out; calling one then logs a warning.
 - **Auth:** requests go through Angular's `HttpClient`, so the app's interceptor adds the token. `authHeader` is
   only needed for the import progress stream (`ImportFileService.openStream`), which uses `fetch`.
+- **Errors:** requests fail with an `ApiError`: `status` (0 if offline) and `message`, which is only set if the service
+  sent one (`error.message ?? 'own text'`). Exceptions are the file management in `FileService` and
+  `MeetingSettingsService`; they pass on Angular's `HttpErrorResponse`.
 - **Absent fields:** the Go services omit fields that are `0`, `""`, `false` or empty (`omitempty`). The models
   are typed that way, and the `…Impl` constructors turn absent values into those zero values.
 
@@ -78,7 +81,7 @@ npm run watch        # rebuild on change
 `npm install ../../swimresults-angular/dist/angular`. Don't commit that `package.json` change.
 
 **Angular version:** the library is built with **Angular 20.0.4**, the version the WebApplication uses. The peer
-range is `^20.0.0`. Partially compiled Angular libraries must not be built with a newer Angular than the apps
+range is `^20.0.0 || ^21.0.0 || ^22.0.0`, so each app can move up on its own. Partially compiled Angular libraries must not be built with a newer Angular than the apps
 that use them, so raise the build version only after both apps have moved up.
 
 ## Releasing

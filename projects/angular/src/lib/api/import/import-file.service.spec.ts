@@ -38,6 +38,69 @@ describe('ImportFileService stream', () => {
     });
 });
 
+describe('ImportFileService stream life', () => {
+    let service: ImportFileService;
+    let answers: {controller: ReadableStreamDefaultController<Uint8Array>, signal: AbortSignal}[];
+    let connected: boolean[];
+    let fetchSpy: jasmine.Spy;
+    const settle = () => new Promise(resolve => setTimeout(resolve));
+    const send = (i: number, text: string) => answers[i].controller.enqueue(new TextEncoder().encode(text));
+
+    beforeEach(() => {
+        answers = [];
+        connected = [];
+        // like the real fetch: aborting ends the body with an AbortError
+        fetchSpy = spyOn(window, 'fetch').and.callFake(async (_url, init) => {
+            const signal = init!.signal!;
+            return new Response(new ReadableStream<Uint8Array>({
+                start: controller => {
+                    answers.push({controller, signal});
+                    signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+                },
+            }));
+        });
+        TestBed.configureTestingModule({
+            providers: [provideHttpClient(), provideHttpClientTesting(),
+                provideSwimResultsApi({apiUrls: {import_service: 'https://api.swimresults.de/import/v1/'}})],
+        });
+        service = TestBed.inject(ImportFileService);
+        service.connection$.subscribe(c => connected.push(c));
+    });
+
+    it('passes on progress and log, also if a line arrives in parts', async () => {
+        const progress: (number | undefined)[] = [], log: string[] = [];
+        service.progress$.subscribe(p => progress.push(p.progress));
+        service.log$.subscribe(l => log.push(l.message));
+        await service.openStream('a');
+        send(0, 'data:{"type":"progress","pro');
+        send(0, 'gress":10}\n\ndata:{"type":"log","message":"Los","level":"info"}\n\n');
+        await settle();
+        expect(progress).toEqual([10]);
+        expect(log).toEqual(['Los']);
+        answers[0].controller.close();
+        await settle();
+        expect(service.isStreamActive()).toBeFalse();
+        expect(connected).toEqual([true, false]);
+    });
+
+    it('can be opened again after a refused start', async () => {
+        fetchSpy.and.resolveTo(new Response('{"error":"not allowed"}', {status: 403}));
+        await expectAsync(service.openStream('a')).toBeRejectedWith(jasmine.objectContaining({status: 403, message: 'not allowed'}));
+        expect(service.isStreamActive()).toBeFalse();
+        expect(service.getCurrentStreamId()).toBe('');
+    });
+
+    it('a closed stream does not close the next one', async () => {
+        await service.openStream('a');
+        service.closeStream();
+        await service.openStream('b');
+        await settle();
+        expect(answers[0].signal.aborted).toBeTrue();
+        expect(service.isStreamActive()).toBeTrue();
+        expect(service.getCurrentStreamId()).toBe('b');
+    });
+});
+
 describe('ImportFileService import', () => {
     let service: ImportFileService;
     let http: HttpTestingController;

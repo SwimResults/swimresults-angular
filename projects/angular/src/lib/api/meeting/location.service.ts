@@ -12,7 +12,7 @@ export class LocationService extends BaseService {
     private apiService = inject(ApiService);
 
     constructor() {
-        super("LocationService", injectApiUrl('meeting_service'));
+        super(injectApiUrl('meeting_service'));
     }
 
     public getLocations(): Observable<Location[]> {

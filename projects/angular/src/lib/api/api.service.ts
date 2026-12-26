@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from "@angular/common/http";
 import {Observable, throwError} from "rxjs";
 import {catchError} from "rxjs/operators";
+import {ApiError} from "./api-error";
 
 @Injectable({
   providedIn: 'root'
@@ -9,10 +10,8 @@ import {catchError} from "rxjs/operators";
 export class ApiService {
   private http = inject(HttpClient);
 
-
-
-  private static formatErrors(error: any) {
-    return  throwError(error.error);
+  private static formatErrors(error: HttpErrorResponse) {
+    return throwError(() => ApiError.from(error));
   }
 
   get(url: string, path: string, params?: HttpParams, headers?: HttpHeaders): Observable<any> {
@@ -63,6 +62,7 @@ export class ApiService {
       params: params
     };
     return this.http.delete(url + path, options)
+      .pipe(catchError(ApiService.formatErrors));
   }
 
 }

@@ -27,7 +27,7 @@ export class FileService extends BaseService{
     private http = inject(HttpClient);
 
     constructor() {
-        super("FileService", injectApiUrl('meeting_service'));
+        super(injectApiUrl('meeting_service'));
     }
 
     public getFileListByMeeting(meeting: string): Observable<StorageFile[]> {
@@ -103,16 +103,8 @@ export class FileService extends BaseService{
     public checkExistence(url: string): Promise<boolean> {
         return new Promise<boolean>((resolve) => {
             this.apiService.get(url, "").subscribe({
-                next: data => {
-                    console.log("data:")
-                    console.log(data);
-                    resolve(true)
-                },
-                error: err => {
-                    console.log("data:");
-                    console.log(err);
-                    resolve(false)
-                }
+                next: () => resolve(true),
+                error: () => resolve(false)
             })
         })
 

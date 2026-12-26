@@ -13,7 +13,7 @@ export class NotificationService extends BaseService {
 
 
     constructor() {
-        super("NotificationService", injectApiUrl('user_service'));
+        super(injectApiUrl('user_service'));
     }
 
     public sendNotificationsForMeeting(meeting: string, notification: MeetingNotification): Observable<NotificationResponse> {

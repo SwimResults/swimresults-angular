@@ -20,7 +20,7 @@ npm run test:ci   # Karma (headless Chrome)
 ## Rules
 
 - **The build stays on Angular 20.0.x**, the WebApplication's version. Never build with a newer Angular than the
-  oldest consuming app (partial compilation). Peer range: `^20.0.0`.
+  oldest consuming app (partial compilation). Peer range: Angular 20 to 22, so the apps can move up one by one.
 - API data types come from `@swimresults/api`. Don't hand-write fields the API already describes; add only UI
   fields or narrower literal types (`Omit<ApiX, 'field'> & {field: …}`).
 - Absent `omitempty` fields are Go zero values: use `?? 0 / '' / false / []` where data enters a `…Impl` class.

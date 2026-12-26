@@ -3,6 +3,7 @@
  */
 
 export * from './lib/config';
+export * from './lib/api/api-error';
 export * from './lib/constant/months.constant';
 export * from './lib/function/date.functions';
 export * from './lib/model/athlete/address.model';

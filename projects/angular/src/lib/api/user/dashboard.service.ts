@@ -14,7 +14,7 @@ export class DashboardService extends BaseService {
 
 
     constructor() {
-        super("DashboardService", injectApiUrl('user_service'));
+        super(injectApiUrl('user_service'));
     }
 
     public getDashboard(defaultDashboard: boolean, meetingState: string): Observable<Dashboard> {
